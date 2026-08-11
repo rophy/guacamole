@@ -1,0 +1,26 @@
+name: Republish Helmforge Chart
+
+on:
+  workflow_dispatch:
+    inputs:
+      chart_version:
+        description: "Helmforge chart version to republish"
+        required: true
+
+jobs:
+  republish:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Pull chart from Helmforge
+        run: |
+          helm repo add helmforge https://repo.helmforge.dev
+          helm repo update
+          helm pull helmforge/guacamole --version ${{ inputs.chart_version }}
+
+      - name: Push chart to GHCR
+        run: helm push guacamole-${{ inputs.chart_version }}.tgz oci://ghcr.io/${{ github.repository_owner }}
